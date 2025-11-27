@@ -1,0 +1,2 @@
+[language-server.rust-analyzer.config.cargo]
+target = "x86_64-unknown-hermit"
