@@ -1,7 +1,8 @@
-use super::hermit_abi;
-use crate::ptr::null;
-use crate::sync::atomic::Atomic;
-use crate::time::Duration;
+// This file is derived from `std/src/sys/pal/hermit/futex.rs`
+use core::ptr::null;
+use core::sync::atomic::AtomicU32;
+use core::time::Duration;
+use hermit_abi;
 
 /// An atomic for use as a futex that is at least 32-bits but may be larger
 pub type Futex = AtomicU32;
@@ -34,11 +35,4 @@ pub fn futex_wait(futex: &AtomicU32, expected: u32, timeout: Option<Duration>) -
 #[inline]
 pub fn futex_wake(futex: &AtomicU32) -> bool {
     unsafe { hermit_abi::futex_wake(futex.as_ptr(), 1) > 0 }
-}
-
-#[inline]
-pub fn futex_wake_all(futex: &AtomicU32) {
-    unsafe {
-        hermit_abi::futex_wake(futex.as_ptr(), i32::MAX);
-    }
 }

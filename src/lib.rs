@@ -1,25 +1,22 @@
-#[cfg(target_os = "hermit")]
-#[path = "pal_hermit.rs"]
 mod pal;
-
 mod std_mutex;
 
 pub struct Futex(std_mutex::Mutex);
 
-impl lock_api::RawMutex for Futex {
-    const INIT: Futex(std_mutex::Mutex::new());
+unsafe impl lock_api::RawMutex for Futex {
+    const INIT: Self = Futex(std_mutex::Mutex::new());
 
-    type GuardMarker;
+    type GuardMarker = lock_api::GuardSend;
 
     fn lock(&self) {
-        todo!()
+        self.0.lock();
     }
 
     fn try_lock(&self) -> bool {
-        todo!()
+        self.0.try_lock()
     }
 
     unsafe fn unlock(&self) {
-        todo!()
+        unsafe { self.0.unlock() };
     }
 }

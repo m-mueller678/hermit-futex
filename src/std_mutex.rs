@@ -1,7 +1,8 @@
 // This file is derived from `std/src/sys/sync/mutex/futex.rs`
+use crate::pal::{Futex, futex_wait, futex_wake};
+use core::sync::atomic::Ordering::{Acquire, Relaxed, Release};
 
-pub struct Futex(pal::Futex);
-
+type State = u32;
 pub struct Mutex {
     futex: Futex,
 }
@@ -20,7 +21,6 @@ impl Mutex {
 
     #[inline]
     // Make this a diagnostic item for Miri's concurrency model checker.
-    #[cfg_attr(not(test), rustc_diagnostic_item = "sys_mutex_try_lock")]
     pub fn try_lock(&self) -> bool {
         self.futex
             .compare_exchange(UNLOCKED, LOCKED, Acquire, Relaxed)
@@ -29,7 +29,6 @@ impl Mutex {
 
     #[inline]
     // Make this a diagnostic item for Miri's concurrency model checker.
-    #[cfg_attr(not(test), rustc_diagnostic_item = "sys_mutex_lock")]
     pub fn lock(&self) {
         if self
             .futex
@@ -87,14 +86,13 @@ impl Mutex {
                 return state;
             }
 
-            crate::hint::spin_loop();
+            core::hint::spin_loop();
             spin -= 1;
         }
     }
 
     #[inline]
     // Make this a diagnostic item for Miri's concurrency model checker.
-    #[cfg_attr(not(test), rustc_diagnostic_item = "sys_mutex_unlock")]
     pub unsafe fn unlock(&self) {
         if self.futex.swap(UNLOCKED, Release) == CONTENDED {
             // We only wake up one thread. When that thread locks the mutex, it
